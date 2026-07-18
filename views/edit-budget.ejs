@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Edit Budget</title> 
+
+<style>
+
+body{
+    background:#080c14;
+    color:white;
+    font-family:'Segoe UI',sans-serif;
+    padding:50px;
+}
+
+.container{
+    max-width:500px;
+    margin:auto;
+}
+
+.card{
+    background:#111827;
+    padding:30px;
+    border-radius:20px;
+}
+
+input{
+    width:100%;
+    padding:12px;
+    margin-top:8px;
+    margin-bottom:20px;
+    border:none;
+    border-radius:10px;
+    box-sizing: border-box;
+}
+
+button{
+    width:100%;
+    padding:12px;
+    background:#6366f1;
+    border:none;
+    color:white;
+    border-radius:10px;
+    cursor:pointer;
+    box-sizing: border-box;
+}
+
+a{
+    color:#94a3b8;
+    text-decoration:none;
+    display:inline-block;
+    margin-top:20px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+
+<div class="card">
+
+    <h2>⚙️ Edit Budget</h2>
+
+    <br>
+
+    <form method="POST" action="/budget/update/<%= budget.id %>">
+
+        <label>Kategori</label>
+
+        <input
+            type="text"
+            name="category"
+            value="<%= budget.category %>"
+            required
+        >
+
+        <label>Limit Budget</label>
+
+        <input
+            type="number"
+            name="limit_amount"
+            value="<%= budget.limit_amount %>"
+            required
+        >
+
+        <button type="submit">
+            Update Budget
+        </button>
+
+    </form>
+
+    <a href="/budget">
+        🏠︎ Kembali
+    </a>
+
+</div>
+
+</div>
+
+</body>
+</html>

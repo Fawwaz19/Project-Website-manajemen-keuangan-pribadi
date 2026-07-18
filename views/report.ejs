@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Laporan Keuangan</title>
+
+<style>
+
+body{
+    background:#050b17;
+    color:white;
+    font-family:sans-serif;
+    padding:40px;
+}
+
+.card{
+    max-width:1000px;
+    margin:auto;
+    background:#111827;
+    padding:30px;
+    border-radius:20px;
+}
+
+h1{
+    margin-bottom:20px;
+}
+
+.item{
+    margin-bottom:20px;
+}
+
+.label{
+    color:#94a3b8;
+}
+
+.value{
+    font-size:28px;
+    font-weight:bold;
+}
+
+.green{
+    color:#86efac;
+}
+
+.red{
+    color:#fca5a5;
+}
+
+.btn{
+    display:inline-block;
+    margin-top:25px;
+    padding:12px 20px;
+    background:#6366f1;
+    color:white;
+    text-decoration:none;
+    border-radius:12px;
+}
+
+</style>
+
+</head>
+<body>
+
+<div class="card">
+
+<h1>📄 Laporan Keuangan</h1>
+
+<p>
+    User: <b><%= username %></b>
+</p>
+
+<p style="color:#94a3b8;margin-top:8px;">
+    Dicetak:
+    <%= new Date().toLocaleDateString('id-ID') %>
+</p>
+
+<br>
+
+<div class="item">
+    <div class="label">Total Transaksi</div>
+    <div class="value">
+        <%= totalTransaksi %>
+    </div>
+</div>
+
+<div class="item">
+    <div class="label">Total Pemasukan</div>
+    <div class="value green">
+        Rp <%= totalPemasukan.toLocaleString('id-ID') %>
+    </div>
+</div>
+
+<div class="item">
+    <div class="label">Total Pengeluaran</div>
+    <div class="value red">
+        Rp <%= totalPengeluaran.toLocaleString('id-ID') %>
+    </div>
+</div>
+
+<div class="item">
+    <div class="label">Saldo</div>
+    <div class="value">
+        Rp <%= saldo.toLocaleString('id-ID') %>
+    </div>
+
+   <div class="item">
+
+    <div class="label">
+        Status Keuangan
+    </div>
+
+    <div class="value">
+        <%= saldo >= 0 ? "🟢 Surplus" : "🔴 Defisit" %>
+    </div>
+
+</div>
+
+</div>
+
+<a href="/report/pdf" class="btn">
+    📄 Download PDF
+</a>
+
+<a href="/" class="btn" style="background:#374151;margin-left:10px;">
+    ➜] Dashboard
+</a>
+
+
+</div>
+
+</body>
+</html>

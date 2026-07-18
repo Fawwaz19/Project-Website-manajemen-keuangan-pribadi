@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    background:#050b17;
+    color:white;
+    font-family:'Segoe UI',sans-serif;
+    padding:40px;
+}
+
+h1{
+    margin-bottom:30px;
+}
+
+.grid{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:20px;
+    max-width:1600px;
+}
+
+.card{
+    background:#111827;
+    padding:25px;
+    border-radius:20px;
+}
+
+.label{
+    color:#94a3b8;
+    margin-bottom:10px;
+    font-size:14px;
+}
+
+.value{
+    font-size:32px;
+    font-weight:bold;
+}
+
+.green{
+    color:#86efac;
+}
+
+.red{
+    color:#fca5a5;
+}
+
+.section-title{
+    margin-top:45px;
+    margin-bottom:20px;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    background:#111827;
+    border-radius:20px;
+    overflow:hidden;
+}
+
+th{
+    padding:18px;
+    text-align:left;
+    color:#94a3b8;
+    border-bottom:1px solid rgba(255,255,255,.08);
+}
+
+td{
+    padding:18px;
+    border-bottom:1px solid rgba(255,255,255,.05);
+}
+
+tr:hover{
+    background:rgba(255,255,255,.03);
+}
+
+.badge-admin{
+    background:#7c3aed;
+    color:white;
+    padding:6px 12px;
+    border-radius:999px;
+    font-size:12px;
+    font-weight:600;
+}
+
+.badge-user{
+    background:#059669;
+    color:white;
+    padding:6px 12px;
+    border-radius:999px;
+    font-size:12px;
+    font-weight:600;
+}
+
+.back-btn{
+    display:inline-block;
+    margin-top:25px;
+    color:white;
+    text-decoration:none;
+    font-weight:600;
+}
+
+.btn-delete{
+    background:#ef4444;
+    color:white;
+    text-decoration:none;
+    padding:8px 12px;
+    border-radius:10px;
+    font-size:13px;
+    font-weight:600;
+    display:inline-block;
+}
+
+.btn-delete:hover{
+    opacity:.85;
+}
+
+.protected{
+    color:#64748b;
+    font-size:13px;
+    font-weight:600;
+}
+
+/* === FIX: wrapper khusus untuk canvas chart === */
+.chart-card{
+    margin-top:40px;
+    max-width:1600px;
+    width:100%;
+}
+
+.chart-wrapper{
+    position:relative;
+    width:100%;
+    height:350px;
+}
+
+.chart-wrapper canvas{
+    width:100% !important;
+    height:100% !important;
+}
+
+</style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<h1>👑 Admin Dashboard</h1>
+
+<div class="grid">
+
+    <div class="card">
+        <div class="label">👥 Total User</div>
+        <div class="value"><%= totalUser %></div>
+    </div>
+
+    <div class="card">
+        <div class="label">📊 Total Transaksi</div>
+        <div class="value"><%= totalTransaksi %></div>
+    </div>
+
+    <div class="card">
+        <div class="label">💰 Total Pemasukan Sistem</div>
+        <div class="value green">
+            Rp <%= totalPemasukan.toLocaleString('id-ID') %>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="label">💸 Total Pengeluaran Sistem</div>
+        <div class="value red">
+            Rp <%= totalPengeluaran.toLocaleString('id-ID') %>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="label">🏆 Pengguna Paling Aktif</div>
+
+        <% if(topUser){ %>
+
+            <div class="value">
+                <%= topUser.username %>
+            </div>
+
+            <div style="margin-top:10px;color:#94a3b8;">
+                <%= topUser.total_transaksi %> transaksi
+            </div>
+
+        <% } %>
+    </div>
+
+    <div class="card">
+        <div class="label">😴 User Tidak Aktif</div>
+
+        <div class="value">
+            <%= inactiveUsers.length %>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="label">📅 Transaksi Hari Ini</div>
+
+        <div class="value">
+            <%= transaksiHariIni %>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="label">🆕 User Terbaru</div>
+
+        <div class="value">
+            <%= newestUser ? newestUser.username : "-" %>
+        </div>
+    </div>
+
+</div>
+
+<div class="card chart-card">
+
+    <div style="
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        margin-bottom:20px;
+    ">
+
+        <h2 style="margin:0;">
+            📈 Pengguna Aktif Harian
+        </h2>
+
+        <select
+            id="chartFilter"
+            style="
+                background:#1e293b;
+                color:white;
+                border:none;
+                padding:10px 15px;
+                border-radius:10px;
+                cursor:pointer;
+            "
+        >
+            <option value="weekly">7 Hari</option>
+            <option value="monthly">Per Bulan</option>
+        </select>
+
+    </div>
+
+    <div class="chart-wrapper">
+        <canvas id="usageChart"></canvas>
+    </div>
+
+</div>
+
+<h2 class="section-title">
+    👥 Daftar User
+</h2>
+
+<div style="margin-bottom:20px;">
+
+    <input
+        type="text"
+        id="searchUser"
+        placeholder="🔍 Cari username..."
+        style="
+            width:300px;
+            padding:12px 15px;
+            border:none;
+            border-radius:12px;
+            background:#111827;
+            color:white;
+            outline:none;
+            font-size:14px;
+        "
+    >
+
+</div>
+
+
+<table>
+
+    <tr>
+        <th>ID</th>
+        <th>Username</th>
+        <th>Role</th>
+        <th>Total Transaksi</th>
+        <th>Aksi</th>
+    </tr>
+
+    <% users.forEach(user => { %>
+
+    <tr class="user-row">
+
+        <td><%= user.id %></td>
+
+        <td><%= user.username %></td>
+
+        <td>
+            <% if(user.role === "admin"){ %>
+                <span class="badge-admin">Admin</span>
+            <% } else { %>
+                <span class="badge-user">User</span>
+            <% } %>
+        </td>
+
+        <td><%= user.total_transaksi %></td>
+
+        <td>
+            <% if(user.role !== "admin"){ %>
+                <a href="/admin/delete-user/<%= user.id %>" class="btn-delete" onclick="return confirm('Hapus user ini?')">🗑 Hapus</a>
+            <% } else { %>
+                <span class="protected">Protected</span>
+            <% } %>
+        </td>
+
+    </tr>
+
+    <% }) %>
+
+</table>
+
+
+
+<h2 class="section-title">
+    📋 Aktivitas User Terbaru
+</h2>
+
+<table>
+
+<tr>
+    <th>User</th>
+    <th>Tanggal</th>
+    <th>Tipe</th>
+    <th>Kategori</th>
+    <th>Nominal</th>
+</tr>
+
+<% recentTransactions.forEach(item => { %>
+
+<tr>
+
+    <td><%= item.username %></td>
+
+    <td><%= item.date %></td>
+
+    <td><%= item.type %></td>
+
+    <td><%= item.category %></td>
+
+    <td>
+        Rp <%= item.amount.toLocaleString('id-ID') %>
+    </td>
+
+</tr>
+
+<% }) %>
+
+</table>
+
+
+<a href="/logout" class="back-btn"
+       style="margin-left:15px;color:#f87171;">
+        Logout
+    </a>
+
+<script>
+
+const searchInput = document.getElementById("searchUser");
+
+searchInput.addEventListener("keyup", () => {
+
+    const keyword = searchInput.value.toLowerCase();
+
+    document.querySelectorAll(".user-row").forEach(row => {
+
+        const username = row.children[1].innerText.toLowerCase();
+
+        row.style.display = username.includes(keyword) ? "" : "none";
+
+    });
+
+});
+
+const weeklyLabels = <%- weeklyLabels %>;
+const weeklyData = <%- weeklyData %>;
+
+const monthlyLabels = <%- monthlyLabels %>;
+const monthlyData = <%- monthlyData %>;
+
+const ctx = document.getElementById("usageChart").getContext("2d");
+
+const chart = new Chart(ctx, {
+
+    type: "line",
+
+    data: {
+
+        labels: weeklyLabels,
+
+        datasets: [{
+
+            label: "User Aktif",
+
+            data: weeklyData,
+
+            borderColor: "#3b82f6",
+
+            backgroundColor: "rgba(59,130,246,.15)",
+
+            fill: true,
+
+            tension: 0.4
+
+        }]
+
+    },
+
+    options: {
+
+        responsive: true,
+
+        maintainAspectRatio: false,
+
+        plugins: {
+
+            legend: {
+
+                display: false
+
+            }
+
+        }
+
+    }
+
+});
+
+document.getElementById("chartFilter")
+.addEventListener("change", function () {
+
+    if (this.value === "weekly") {
+
+        chart.data.labels = weeklyLabels;
+        chart.data.datasets[0].data = weeklyData;
+
+    } else {
+
+        chart.data.labels = monthlyLabels;
+        chart.data.datasets[0].data = monthlyData;
+
+    }
+
+    chart.update();
+
+});
+
+</script>
+
+</body>
+</html>

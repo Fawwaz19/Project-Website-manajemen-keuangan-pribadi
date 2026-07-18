@@ -1,0 +1,186 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Budget — MyTabungan</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root { --bg: #080c14; --surface: rgba(255,255,255,0.04); --border: rgba(255,255,255,0.07); --border-hover: rgba(255,255,255,0.14); --text: #f1f5f9; --muted: rgba(255,255,255,0.38); --accent: #6366f1; --accent2: #06b6d4; }
+        body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; overflow-x: hidden; }
+        .blob { position: fixed; border-radius: 50%; filter: blur(120px); pointer-events: none; z-index: 0; opacity: 0.1; }
+        .blob1 { width: 500px; height: 500px; background: var(--accent); top: -200px; left: -200px; }
+        .blob2 { width: 400px; height: 400px; background: var(--accent2); bottom: -100px; right: -100px; }
+        .wrapper { max-width: 900px; margin: auto; padding: 0 40px 60px; position: relative; z-index: 1; }
+        nav { display: flex; justify-content: space-between; align-items: center; padding: 28px 0 32px; }
+        .nav-brand { display: flex; align-items: center; gap: 12px; }
+        .nav-logo { width: 40px; height: 40px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+        .nav-title { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 700; }
+        .nav-right { display: flex; align-items: center; gap: 10px; }
+        .nav-link { background: var(--surface); border: 1px solid var(--border); color: var(--muted); padding: 8px 14px; border-radius: 10px; text-decoration: none; font-size: 13px; transition: all 0.2s; }
+        .nav-link:hover { border-color: var(--border-hover); color: var(--text); }
+        .nav-link.active { border-color: rgba(99,102,241,0.4); color: #a5b4fc; background: rgba(99,102,241,0.08); }
+        .grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 24px; align-items: start; }
+        .form-card { background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 28px; animation: fadeUp 0.4s ease both; }
+        .card-title { font-size: 16px; font-weight: 600; margin-bottom: 20px; }
+        label { display: block; color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 8px; }
+        .field { margin-bottom: 18px; }
+        input { width: 100%; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 13px 16px; color: white; font-family: 'DM Sans', sans-serif; font-size: 14px; outline: none; transition: border-color 0.2s; }
+        input:focus { border-color: var(--accent); }
+        input::placeholder { color: rgba(255,255,255,0.25); }
+        .btn-save { width: 100%; padding: 14px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border: none; border-radius: 12px; color: white; font-weight: 600; font-size: 14px; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+        .btn-save:hover { opacity: 0.88; }
+        .hint-text { font-size: 12px; color: var(--muted); margin-top: 12px; text-align: center; line-height: 1.5; }
+        .list-card { animation: fadeUp 0.4s 0.1s ease both; }
+        .list-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .list-title { font-size: 16px; font-weight: 600; }
+        .list-count { font-size: 12px; color: var(--muted); background: var(--surface); border: 1px solid var(--border); padding: 4px 10px; border-radius: 20px; }
+        .budget-item { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px 20px; margin-bottom: 12px; transition: border-color 0.2s; }
+        .budget-item:hover { border-color: var(--border-hover); }
+        .bi-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .bi-left { display: flex; align-items: center; gap: 10px; }
+        .bi-icon { width: 38px; height: 38px; border-radius: 10px; background: rgba(99,102,241,0.12); border: 1px solid rgba(99,102,241,0.2); display: flex; align-items: center; justify-content: center; font-size: 16px; }
+        .bi-name { font-size: 14px; font-weight: 600; }
+        .bi-limit { font-size: 12px; color: var(--muted); margin-top: 2px; }
+        .bi-spent { font-size: 14px; font-weight: 700; }
+        .spent-ok { color: #a5b4fc; }
+        .spent-warn { color: #fcd34d; }
+        .spent-danger { color: #fca5a5; }
+        .bar-wrap { height: 8px; background: rgba(255,255,255,0.06); border-radius: 99px; overflow: hidden; margin-bottom: 8px; }
+        .bar-fill { height: 100%; border-radius: 99px; transition: width 0.8s cubic-bezier(.4,0,.2,1); }
+        .fill-ok { background: linear-gradient(90deg, #6366f1, #06b6d4); }
+        .fill-warn { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+        .fill-danger { background: linear-gradient(90deg, #ef4444, #f87171); }
+        .bi-bottom { display: flex; justify-content: space-between; align-items: center; }
+        .bi-info { font-size: 11px; color: var(--muted); }
+        .bi-info.danger { color: #fca5a5; }
+        .bi-info.warn { color: #fcd34d; }
+        .btn-del { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.2); color: #fca5a5; padding: 5px 12px; border-radius: 8px; text-decoration: none; font-size: 12px; transition: all 0.2s; }
+        .btn-del:hover { background: rgba(239,68,68,0.18); }
+        .empty { text-align: center; padding: 40px 20px; color: var(--muted); background: var(--surface); border: 1px dashed var(--border); border-radius: 20px; }
+        .empty span { font-size: 40px; display: block; margin-bottom: 12px; }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+        @media (max-width: 700px) { .wrapper { padding: 0 20px 60px; } .grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<div class="blob blob1"></div>
+<div class="blob blob2"></div>
+<div class="wrapper">
+    <nav>
+        <div class="nav-brand">
+            <div class="nav-logo">💎</div>
+            <span class="nav-title">MyTabungan</span>
+        </div>
+        <div class="nav-right">
+            <a href="/" class="nav-link">Dashboard</a>
+            <a href="/transactions" class="nav-link">Riwayat</a>
+            <a href="/budget" class="nav-link active">Budget</a>
+            <a href="/logout" class="nav-link">Logout →</a>
+        </div>
+    </nav>
+
+    <div class="grid">
+        <div class="form-card">
+            <div class="card-title">🎯 Set Budget Limit</div>
+            <form method="POST" action="/budget/add">
+                <div class="field">
+                    <label>Kategori</label>
+                    <input type="text" name="category" placeholder="Misal: Makan, Transport..." required>
+                </div>
+                <div class="field">
+                    <label>Limit per Bulan (Rp)</label>
+                    <input type="number" name="limit_amount" placeholder="500000" required>
+                </div>
+                <button class="btn-save" type="submit">Simpan Budget</button>
+            </form>
+            <p class="hint-text">💡 Jika kategori sudah ada, limit-nya akan diperbarui otomatis. Warning muncul saat pengeluaran mencapai 80% dari limit.</p>
+        </div>
+
+        <div class="list-card">
+            <div class="list-header">
+                <span class="list-title">Budget Aktif</span>
+                <span class="list-count"><%= budgets.length %> kategori</span>
+            </div>
+            <% if (budgets.length > 0) { %>
+                <% budgets.forEach(b => { %>
+                <% const sc = b.pct >= 100 ? 'danger' : b.pct >= 80 ? 'warn' : 'ok'; %>
+                <% const emoji = b.pct >= 100 ? '🚨' : b.pct >= 80 ? '⚠️' : '✅'; %>
+                <% const remaining = b.limit_amount - b.spent; %>
+                <div class="budget-item">
+                    <div class="bi-top">
+                        <div class="bi-left">
+                            <div class="bi-icon"><%= emoji %></div>
+                            <div>
+                                <div class="bi-name"><%= b.category %></div>
+                                <div class="bi-limit">Limit: Rp <%= b.limit_amount.toLocaleString('id-ID') %></div>
+                            </div>
+                        </div>
+                        <div class="bi-spent spent-<%= sc %>">Rp <%= b.spent.toLocaleString('id-ID') %></div>
+                    </div>
+                    <div class="bar-wrap">
+                        <div class="bar-fill fill-<%= sc %>" style="width:<%= Math.min(b.pct,100) %>%"></div>
+                    </div>
+                    <div class="bi-bottom">
+
+    <div class="bi-info <%= sc !== 'ok' ? sc : '' %>">
+
+        <% if (b.pct >= 100) { %>
+
+            🚨 Melebihi limit Rp <%= Math.abs(remaining).toLocaleString('id-ID') %>
+
+        <% } else if (b.pct >= 80) { %>
+
+            ⚠️ Sisa Rp <%= remaining.toLocaleString('id-ID') %> (<%= 100-b.pct %>% tersisa)
+
+        <% } else { %>
+
+            ✅ Sisa Rp <%= remaining.toLocaleString('id-ID') %> (<%= 100-b.pct %>% tersisa)
+
+        <% } %>
+
+    </div>
+
+    <div class="action-buttons">
+
+    <a
+        href="/budget/edit/<%= b.id %>"
+        class="btn-del"
+        style="margin-right:8px;background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.3);color:#93c5fd;"
+    >
+        ✏️ Edit
+    </a>
+
+    <a
+        href="/budget/delete/<%= b.id %>"
+        class="btn-del"
+        onclick="return confirm('Hapus budget ini?')"
+    >
+        🗑 Hapus
+    </a>
+
+</div>
+
+                    </div>
+                </div>
+
+                <% }) %>
+
+            <% } else { %>
+
+            <div class="empty">
+                <span>🎯</span>
+                Belum ada budget yang diset.
+                <br>
+                Tambahkan di sebelah kiri!
+            </div>
+
+            <% } %>
+
+        </div>
+    </div>
+</div>
+</body>
+</html>

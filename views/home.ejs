@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MyTabungan — Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg: #080c14; --surface: rgba(255,255,255,0.04); --border: rgba(255,255,255,0.07);
+            --border-hover: rgba(255,255,255,0.14); --text: #f1f5f9; --muted: rgba(255,255,255,0.38);
+            --accent: #6366f1; --accent2: #06b6d4;
+        }
+        body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; overflow-x: hidden; }
+        .blob { position: fixed; border-radius: 50%; filter: blur(120px); pointer-events: none; z-index: 0; opacity: 0.1; }
+        .blob1 { width: 600px; height: 600px; background: var(--accent); top: -200px; left: -200px; }
+        .blob2 { width: 500px; height: 500px; background: var(--accent2); bottom: -100px; right: -100px; }
+        .blob3 { width: 300px; height: 300px; background: #a855f7; top: 40%; left: 40%; }
+        .wrapper { max-width: 1200px; margin: auto; padding: 0 40px 60px; position: relative; z-index: 1; }
+        nav { display: flex; justify-content: space-between; align-items: center; padding: 28px 0 32px; }
+        .nav-brand { display: flex; align-items: center; gap: 12px; }
+        .nav-logo { width: 40px; height: 40px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+        .nav-title { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 700; }
+        .nav-right { display: flex; align-items: center; gap: 10px; }
+        .nav-link { background: var(--surface); border: 1px solid var(--border); color: var(--muted); padding: 8px 14px; border-radius: 10px; text-decoration: none; font-size: 13px; transition: all 0.2s; }
+        .nav-link:hover { border-color: var(--border-hover); color: var(--text); }
+        .nav-link.active { border-color: rgba(99,102,241,0.4); color: #a5b4fc; background: rgba(99,102,241,0.08); }
+        .alerts { margin-bottom: 20px; display: flex; flex-direction: column; gap: 10px; }
+        .alert { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 14px; font-size: 14px; animation: fadeUp 0.4s ease both; }
+        .alert-danger { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); }
+        .alert-warning { background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); }
+        .alert-icon { font-size: 20px; flex-shrink: 0; }
+        .alert-text { flex: 1; }
+        .alert-text strong { display: block; font-size: 13px; }
+        .alert-text span { font-size: 12px; color: var(--muted); }
+        .alert-badge { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 20px; }
+        .badge-danger { background: rgba(239,68,68,0.2); color: #fca5a5; }
+        .badge-warning { background: rgba(245,158,11,0.2); color: #fcd34d; }
+        .top-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; margin-bottom: 20px; align-items: stretch; }
+        .saldo-card { background: linear-gradient(135deg, #1e1b4b 0%, #172554 50%, #083344 100%); border: 1px solid rgba(99,102,241,0.3); border-radius: 24px; padding: 32px; position: relative; overflow: hidden; animation: fadeUp 0.5s ease both; }
+        .saldo-card::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 70% 40%, rgba(99,102,241,0.18), transparent 60%); }
+        .saldo-card::after { content: ''; position: absolute; width: 250px; height: 250px; background: radial-gradient(circle, rgba(6,182,212,0.12), transparent); top: -80px; right: -60px; border-radius: 50%; }
+        .chip { position: absolute; top: 28px; right: 28px; width: 48px; height: 48px; border-radius: 12px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); display: flex; align-items: center; justify-content: center; font-size: 24px; z-index: 1; }
+        .saldo-label { font-size: 11px; font-weight: 500; color: rgba(255,255,255,0.5); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 12px; }
+        .saldo-amount { font-family: 'Playfair Display', serif; font-size: 44px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; margin-bottom: 28px; position: relative; z-index: 1; }
+        .saldo-amount .currency { font-size: 22px; font-family: 'DM Sans', sans-serif; font-weight: 300; opacity: 0.7; margin-right: 4px; vertical-align: super; }
+        .saldo-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; position: relative; z-index: 1; }
+        .saldo-stat { background: rgba(255,255,255,0.07); border-radius: 14px; padding: 14px 16px; border: 1px solid rgba(255,255,255,0.08); }
+        .saldo-stat-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+        .saldo-stat-val { font-size: 16px; font-weight: 600; }
+        .stat-in { color: #86efac; }
+        .stat-out { color: #fca5a5; }
+        .right-panel { display: flex; flex-direction: column; gap: 14px; animation: fadeUp 0.5s 0.1s ease both; }
+        .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .btn-action { padding: 18px 12px; border-radius: 16px; text-align: center; text-decoration: none; font-weight: 600; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s; border: 1px solid transparent; }
+        .btn-in { background: rgba(34,197,94,0.12); border-color: rgba(34,197,94,0.25); color: #86efac; }
+        .btn-in:hover { background: rgba(34,197,94,0.2); transform: translateY(-2px); }
+        .btn-out { background: rgba(239,68,68,0.1); border-color: rgba(239,68,68,0.25); color: #fca5a5; }
+        .btn-out:hover { background: rgba(239,68,68,0.18); transform: translateY(-2px); }
+        .mini-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .mini-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px 18px; }
+        .mini-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+        .mini-val { font-size: 18px; font-weight: 700; }
+        .mini-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+        .budget-preview { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px 18px; }
+        .budget-preview-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .budget-preview-title { font-size: 13px; font-weight: 600; }
+        .budget-link { font-size: 12px; color: var(--accent2); text-decoration: none; }
+        .bprev-item { margin-bottom: 10px; }
+        .bprev-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+        .bprev-row span:last-child { font-weight: 600; color: var(--text); }
+        .bprev-bar { height: 6px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; }
+        .bprev-fill { height: 100%; border-radius: 99px; }
+        .fill-ok { background: linear-gradient(90deg, #6366f1, #06b6d4); }
+        .fill-warn { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+        .fill-danger { background: linear-gradient(90deg, #ef4444, #f87171); }
+        .no-budget { font-size: 12px; color: var(--muted); text-align: center; padding: 8px 0; }
+        .bottom-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px; margin-bottom: 20px; }
+        .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 22px; animation: fadeUp 0.5s 0.2s ease both; }
+        .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 10px; }
+        .chart-title { font-size: 14px; font-weight: 600; }
+        .chart-wrap { position: relative; height: 220px; }
+        .chart-wrap-donut { position: relative; height: 180px; display: flex; gap: 16px; align-items: center; }
+        .donut-wrap { width: 160px; height: 160px; flex-shrink: 0; }
+        .legend { flex: 1; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+        .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+        .legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+        .legend-label { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .legend-val { font-weight: 600; color: var(--text); font-size: 11px; }
+        .filter-tabs { display: flex; gap: 6px; }
+        .ftab { background: var(--surface); border: 1px solid var(--border); color: var(--muted); padding: 5px 12px; border-radius: 8px; font-size: 12px; font-family: 'DM Sans', sans-serif; cursor: pointer; transition: all 0.2s; }
+        .ftab:hover { border-color: var(--border-hover); color: var(--text); }
+        .ftab.active { background: rgba(99,102,241,0.15); border-color: rgba(99,102,241,0.4); color: #a5b4fc; }
+        .trx-section { animation: fadeUp 0.5s 0.35s ease both; }
+        .section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+        .section-title { font-size: 15px; font-weight: 600; }
+        .section-link { font-size: 12px; color: var(--accent2); text-decoration: none; opacity: 0.8; }
+        .section-link:hover { opacity: 1; }
+        .trx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+        .trx-item { display: flex; align-items: center; gap: 14px; padding: 14px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; transition: border-color 0.2s; }
+        .trx-item:hover { border-color: var(--border-hover); }
+        .trx-icon { width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+        .icon-in { background: rgba(99,102,241,0.15); }
+        .icon-out { background: rgba(239,68,68,0.12); }
+        .trx-info { flex: 1; min-width: 0; }
+        .trx-cat { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .trx-date { font-size: 11px; color: var(--muted); margin-top: 2px; }
+        .trx-desc { font-size: 11px; color: var(--muted); margin-top: 2px; font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .trx-amt { font-weight: 600; font-size: 14px; white-space: nowrap; }
+        .amt-in { color: #a5b4fc; }
+        .amt-out { color: #fca5a5; }
+        .empty { text-align: center; padding: 40px 20px; color: var(--muted); background: var(--surface); border: 1px dashed var(--border); border-radius: 20px; }
+        .empty span { font-size: 36px; display: block; margin-bottom: 12px; }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+        @media (max-width: 900px) {
+            .wrapper { padding: 0 20px 60px; }
+            .top-grid, .bottom-grid { grid-template-columns: 1fr; }
+            .saldo-amount { font-size: 34px; }
+            .trx-grid { grid-template-columns: 1fr; }
+
+
+        }
+    </style>
+</head>
+<body>
+<div class="blob blob1"></div>
+<div class="blob blob2"></div>
+<div class="blob blob3"></div>
+<div class="wrapper">
+    <nav>
+        <div class="nav-brand">
+            <div class="nav-logo">💎</div>
+            <span class="nav-title">MyTabungan</span>
+        </div>
+        <div class="nav-right">
+            <a href="/" class="nav-link active">Dashboard</a>
+            <a href="/transactions" class="nav-link">Riwayat📄</a>
+            <a href="/budget" class="nav-link">Budget💰</a>
+            <a href="/profile" class="nav-link">👤 Profile</a>
+            <a href="/report" class="nav-link">Laporan📝</a>
+            <% if(role === "admin"){ %>
+<a href="/admin" class="nav-link">
+    👑 Admin
+</a>
+<% } %>
+            <a href="/logout" class="nav-link">Logout ⏻</a>
+            
+
+        </div>
+    </nav>
+
+    
+    <% if (warnings.length > 0) { %>
+    <div class="alerts">
+        <% warnings.forEach(w => { %>
+        <div class="alert alert-<%= w.type %>">
+            <div class="alert-icon"><%= w.type === 'danger' ? '🚨' : '⚠️' %></div>
+            <div class="alert-text">
+                <strong><%= w.type === 'danger' ? 'Budget Terlampaui!' : 'Hampir Melebihi Budget!' %> — <%= w.category %></strong>
+                <span>Pengeluaran Rp <%= w.spent.toLocaleString('id-ID') %> dari limit Rp <%= w.limit.toLocaleString('id-ID') %></span>
+            </div>
+            <span class="alert-badge badge-<%= w.type %>"><%= w.pct %>%</span>
+        </div>
+        <% }) %>
+    </div>
+    <% } %>
+
+    <div class="top-grid">
+        <div class="saldo-card">
+            <div class="chip">🏦</div>
+            <p class="saldo-label">Total Saldo</p>
+            <div class="saldo-amount"><span class="currency">Rp</span><%= totalSaldo.toLocaleString('id-ID') %></div>
+            <div class="saldo-row">
+                <div class="saldo-stat">
+                    <div class="saldo-stat-label">↙ Pemasukan</div>
+                    <div class="saldo-stat-val stat-in">Rp <%= totalPemasukan.toLocaleString('id-ID') %></div>
+                </div>
+                <div class="saldo-stat">
+                    <div class="saldo-stat-label">↗ Pengeluaran</div>
+                    <div class="saldo-stat-val stat-out">Rp <%= totalPengeluaran.toLocaleString('id-ID') %></div>
+                </div>
+            </div>
+        </div>
+        <div class="right-panel">
+            <div class="actions">
+                <a href="/add-transaction" class="btn-action btn-in">↙ Pemasukan</a>
+                <a href="/add-transaction" class="btn-action btn-out">↗ Pengeluaran</a>
+            </div>
+            <div class="mini-stats">
+                <div class="mini-card">
+                    <div class="mini-label">💰 Net Cashflow</div>
+                    <div class="mini-val" style="color: <%= totalSaldo >= 0 ? '#86efac' : '#fca5a5' %>">Rp <%= Math.abs(totalSaldo).toLocaleString('id-ID') %></div>
+                    <div class="mini-sub"><%= totalSaldo >= 0 ? 'Keuangan sehat 🟢' : 'Perhatikan pengeluaran 🔴' %></div>
+                </div>
+                <div class="mini-card">
+                    <div class="mini-label">📊 Rasio Hemat</div>
+                    <div class="mini-val" style="color: #a5b4fc"><%= totalPemasukan > 0 ? Math.round(((totalPemasukan - totalPengeluaran) / totalPemasukan) * 100) : 0 %>%</div>
+                    <div class="mini-sub">dari total pemasukan</div>
+                </div>
+            </div>
+            <div class="budget-preview">
+                <div class="budget-preview-head">
+                    <span class="budget-preview-title">🎯 Status Budget</span>
+                    <a href="/budget" class="budget-link">Kelola 💰</a>
+                </div>
+                <% if (budgetStatus.length > 0) { %>
+                    <% budgetStatus.slice(0, 3).forEach(b => { %>
+                    <div class="bprev-item">
+                        <div class="bprev-row"><span><%= b.category %></span><span><%= b.pct %>%</span></div>
+                        <div class="bprev-bar">
+                            <div class="bprev-fill <%= b.pct >= 100 ? 'fill-danger' : b.pct >= 80 ? 'fill-warn' : 'fill-ok' %>" style="width:<%= Math.min(b.pct,100) %>%"></div>
+                        </div>
+                    </div>
+                    <% }) %>
+                <% } else { %>
+                    <div class="no-budget">Belum ada budget — <a href="/budget" style="color:var(--accent2)">set sekarang</a></div>
+                <% } %>
+            </div>
+        </div>
+    </div>
+
+
+    <% if(role === "admin"){ %>
+
+<div class="chart-card" style="margin-bottom:20px;">
+
+    <div class="chart-header">
+        <span class="chart-title">
+            👑 Admin Panel
+        </span>
+    </div>
+
+    <div class="mini-stats">
+
+        <div class="mini-card">
+            <div class="mini-label">
+                👥 Total User
+            </div>
+
+            <div class="mini-val">
+                <%= totalUser %>
+            </div>
+        </div>
+
+        <div class="mini-card">
+            <div class="mini-label">
+                📊 Total Transaksi Sistem
+            </div>
+
+            <div class="mini-val">
+                <%= totalTransaksiAdmin %>
+            </div>
+        </div>
+
+    </div>
+
+    <br>
+
+    <a href="/admin" class="btn-action btn-in">
+        👑 Kelola User
+    </a>
+
+</div>
+
+<% } %>
+
+
+
+    <div class="bottom-grid">
+
+    <div class="chart-card">
+
+        <div class="chart-header">
+
+            <span class="chart-title" id="chartTitle">
+                Arus Kas 7 Hari Terakhir
+            </span>
+
+            <div class="filter-tabs">
+
+                <button
+                    class="ftab active"
+                    onclick="setFilter('7d', this)">
+                    7 Hari
+                </button>
+
+                <button
+                    class="ftab"
+                    onclick="setFilter('30d', this)">
+                    30 Hari
+                </button>
+
+                <button
+                    class="ftab"
+                    onclick="setFilter('6m', this)">
+                    6 Bulan
+                </button>
+
+            </div>
+
+        </div>
+
+        <div class="chart-wrap">
+            <canvas id="barChart"></canvas>
+        </div>
+
+    </div>
+
+        <% if (kategoriData.length > 0) { %>
+        <div class="chart-card">
+            <div class="chart-header"><span class="chart-title">Kategori Pengeluaran</span></div>
+            <div class="chart-wrap-donut">
+                <div class="donut-wrap"><canvas id="donutChart"></canvas></div>
+                <div class="legend" id="legend"></div>
+            </div>
+        </div>
+        <% } else { %>
+        <div class="chart-card" style="display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;">
+            <div style="font-size:36px">📊</div>
+            <div style="color:var(--muted);font-size:13px;text-align:center">Belum ada data<br>kategori pengeluaran</div>
+        </div>
+        <% } %>
+    </div>
+
+    <div class="trx-section">
+        <div class="section-head">
+            <span class="section-title">Transaksi Terakhir</span>
+            <a href="/transactions" class="section-link">Lihat semua ➜]</a>
+        </div>
+        <% if (transactions.length > 0) { %>
+        <div class="trx-grid">
+            <% transactions.forEach(item => { %>
+            <div class="trx-item">
+                <div class="trx-icon <%= item.type === 'Pemasukan' ? 'icon-in' : 'icon-out' %>"><%= item.type === 'Pemasukan' ? '↙' : '↗' %></div>
+                <div class="trx-info">
+                    <div class="trx-cat"><%= item.category %></div>
+                    <div class="trx-date"><%= item.date %></div>
+                    <% if (item.description) { %><div class="trx-desc"><%= item.description %></div><% } %>
+                </div>
+                <div class="trx-amt <%= item.type === 'Pemasukan' ? 'amt-in' : 'amt-out' %>">
+                    <%= item.type === 'Pemasukan' ? '+' : '–' %> Rp <%= item.amount.toLocaleString('id-ID') %>
+                </div>
+            </div>
+            <% }) %>
+        </div>
+        <% } else { %>
+        <div class="empty"><span>👻</span>Belum ada transaksi. Yuk mulai catat!</div>
+        <% } %>
+    </div>
+</div>
+
+<script>
+const allTrx = <%- allTransactions %>;
+const kLabel = <%- kategoriLabel %>;
+const kData  = <%- kategoriData %>;
+
+if (kLabel.length > 0) {
+    const palette = ['#6366f1','#06b6d4','#f59e0b','#ec4899','#22c55e','#a855f7','#ef4444','#14b8a6'];
+    const colors  = kLabel.map((_, i) => palette[i % palette.length]);
+    new Chart(document.getElementById('donutChart').getContext('2d'), {
+        type: 'doughnut',
+        data: { labels: kLabel, datasets: [{ data: kData, backgroundColor: colors.map(c => c+'cc'), borderColor: colors, borderWidth: 2, hoverOffset: 6 }] },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { display: false }, tooltip: { backgroundColor: '#1e293b', bodyColor: 'white', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1, padding: 12, callbacks: { label: ctx => ' Rp '+ctx.raw.toLocaleString('id-ID') } } } }
+    });
+    const total = kData.reduce((a,b) => a+b, 0);
+    kLabel.forEach((label, i) => {
+        document.getElementById('legend').innerHTML += '<div class="legend-item"><div class="legend-dot" style="background:'+colors[i]+'"></div><span class="legend-label">'+label+'</span><span class="legend-val">'+((kData[i]/total)*100).toFixed(0)+'%</span></div>';
+    });
+}
+
+function buildData(filter){
+
+    const today = new Date();
+
+    const labels=[];
+    const masuk=[];
+    const keluar=[];
+
+    if(filter==="7d"){
+
+        for(let i=6;i>=0;i--){
+
+            const d=new Date(today);
+            d.setDate(today.getDate()-i);
+
+            const key=
+                d.getFullYear()+"-"+
+                String(d.getMonth()+1).padStart(2,"0")+"-"+
+                String(d.getDate()).padStart(2,"0");
+
+            labels.push(
+                d.toLocaleDateString("id-ID",{
+                    weekday:"short",
+                    day:"numeric",
+                    month:"short"
+                })
+            );
+
+            masuk.push(
+
+                allTrx
+                    .filter(t=>
+                        t.type==="Pemasukan" &&
+                        t.date.substring(0,10)===key
+                    )
+                    .reduce((s,t)=>s+t.amount,0)
+
+            );
+
+            keluar.push(
+
+                allTrx
+                    .filter(t=>
+                        t.type==="Pengeluaran" &&
+                        t.date.substring(0,10)===key
+                    )
+                    .reduce((s,t)=>s+t.amount,0)
+
+            );
+
+        }
+
+    }
+
+    else if(filter==="30d"){
+
+        for(let i=29;i>=0;i--){
+
+            const d=new Date(today);
+            d.setDate(today.getDate()-i);
+
+            const key=
+                d.getFullYear()+"-"+
+                String(d.getMonth()+1).padStart(2,"0")+"-"+
+                String(d.getDate()).padStart(2,"0");
+
+            labels.push(
+                i%6===0
+                ? d.toLocaleDateString("id-ID",{day:"numeric",month:"short"})
+                : ""
+            );
+
+            masuk.push(
+
+                allTrx
+                    .filter(t=>
+                        t.type==="Pemasukan" &&
+                        t.date.substring(0,10)===key
+                    )
+                    .reduce((s,t)=>s+t.amount,0)
+
+            );
+
+            keluar.push(
+
+                allTrx
+                    .filter(t=>
+                        t.type==="Pengeluaran" &&
+                        t.date.substring(0,10)===key
+                    )
+                    .reduce((s,t)=>s+t.amount,0)
+
+            );
+
+        }
+
+    }
+
+    else{
+
+        for(let i=5;i>=0;i--){
+
+            const d=new Date(today);
+            d.setMonth(today.getMonth()-i);
+
+            const prefix=
+                d.getFullYear()+"-"+
+                String(d.getMonth()+1).padStart(2,"0");
+
+            labels.push(
+                d.toLocaleString("id-ID",{
+                    month:"short",
+                    year:"2-digit"
+                })
+            );
+
+            masuk.push(
+
+                allTrx
+                    .filter(t=>
+                        t.type==="Pemasukan" &&
+                        t.date.substring(0,7)===prefix
+                    )
+                    .reduce((s,t)=>s+t.amount,0)
+
+            );
+
+            keluar.push(
+
+                allTrx
+                    .filter(t=>
+                        t.type==="Pengeluaran" &&
+                        t.date.substring(0,7)===prefix
+                    )
+                    .reduce((s,t)=>s+t.amount,0)
+
+            );
+
+        }
+
+    }
+
+    return {labels,masuk,keluar};
+
+}
+
+const init = buildData('7d');
+const barChart = new Chart(document.getElementById('barChart').getContext('2d'), {
+    type: 'bar',
+    data: {
+        labels: init.labels,
+        datasets: [
+            { label: 'Pemasukan',   data: init.masuk,  backgroundColor: 'rgba(99,102,241,0.6)', borderColor: 'rgba(99,102,241,1)', borderWidth: 1.5, borderRadius: 8, borderSkipped: false },
+            { label: 'Pengeluaran', data: init.keluar, backgroundColor: 'rgba(239,68,68,0.45)', borderColor: 'rgba(239,68,68,0.8)', borderWidth: 1.5, borderRadius: 8, borderSkipped: false }
+        ]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        animation: { duration: 400, easing: 'easeInOutQuart' },
+        plugins: {
+            legend: { labels: { color: 'rgba(255,255,255,0.5)', font: { family: 'DM Sans', size: 11 }, boxWidth: 12, boxHeight: 12 } },
+            tooltip: { backgroundColor: '#1e293b', titleColor: 'rgba(255,255,255,0.7)', bodyColor: 'white', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1, padding: 12, callbacks: { label: ctx => ' Rp '+ctx.raw.toLocaleString('id-ID') } }
+        },
+        scales: {
+            x: { grid: { display: false }, ticks: { color: 'rgba(255,255,255,0.35)', font: { size: 10 }, maxRotation: 30 }, border: { display: false } },
+            y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: 'rgba(255,255,255,0.3)', font: { size: 10 }, callback: v => v >= 1000000 ? 'Rp '+(v/1000000).toFixed(1)+'jt' : 'Rp '+v.toLocaleString('id-ID') }, border: { display: false } }
+        }
+    }
+});
+
+function setFilter(filter, btn) {
+    document.querySelectorAll('.ftab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const titles = { '7d': 'Arus Kas 7 Hari Terakhir', '30d': 'Arus Kas 30 Hari Terakhir', '6m': 'Arus Kas 6 Bulan' };
+    document.getElementById('chartTitle').textContent = titles[filter];
+    const d = buildData(filter);
+    barChart.data.labels = d.labels;
+    barChart.data.datasets[0].data = d.masuk;
+    barChart.data.datasets[1].data = d.keluar;
+    barChart.update();
+}
+</script>
+</body>
+</html>
