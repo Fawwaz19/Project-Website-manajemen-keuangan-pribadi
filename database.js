@@ -4,7 +4,7 @@ const db = mysql.createConnection({
     host: "localhost",
     user: "root",
     password: "",
-    database: "mytabungan",
+    database: "mytabungannew",
 
     timezone: "local"
 
